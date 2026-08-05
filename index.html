@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exam Human Review Tool | ระบบตรวจทานข้อสอบ</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-main: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-hover: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent-blue: #0284c7;
+      --accent-purple: #9333ea;
+      
+      --status-correct-bg: #f0fdf4;
+      --status-correct-border: #22c55e;
+      --status-correct-text: #15803d;
+      
+      --status-incorrect-bg: #fef2f2;
+      --status-incorrect-border: #ef4444;
+      --status-incorrect-text: #b91c1c;
+      
+      --status-pending-bg: #f1f5f9;
+      --status-pending-border: #cbd5e1;
+      --status-pending-text: #475569;
+
+      --diff-easy: #059669;
+      --diff-medium: #d97706;
+      --diff-hard: #dc2626;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.05);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Sarabun', 'Inter', sans-serif;
+      background-color: var(--bg-main);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.05) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(147, 51, 234, 0.05) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(2, 132, 199, 0.25);
+    }
+
+    .brand-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--border-color);
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: #0284c7;
+      color: #fff;
+      border-color: #0284c7;
+      box-shadow: 0 2px 8px rgba(2, 132, 199, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: #0369a1;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(2, 132, 199, 0.35);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--text-main);
+      border-color: var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .btn-secondary:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-danger-outline {
+      background: #fef2f2;
+      color: var(--status-incorrect-text);
+      border-color: #fca5a5;
+    }
+
+    .btn-danger-outline:hover {
+      background: #fee2e2;
+    }
+
+    .upload-btn-wrapper {
+      position: relative;
+      overflow: hidden;
+      display: inline-block;
+    }
+
+    .upload-btn-wrapper input[type=file] {
+      font-size: 100px;
+      position: absolute;
+      left: 0;
+      top: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 2px dashed #93c5fd;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent-blue);
+      background: #f0f9ff;
+    }
+
+    .dropzone-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      color: var(--accent-blue);
+    }
+
+    .dropzone-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .dropzone-hint {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* Tabs */
+    .tabs-container {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 10px 10px 0 0;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab:hover {
+      background: #f1f5f9;
+      color: var(--text-main);
+    }
+
+    .tab.active {
+      background: #ffffff;
+      border-color: var(--accent-blue);
+      border-bottom: 2px solid var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 700;
+    }
+
+    .tab-badge {
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .tab-badge.done {
+      background: var(--status-correct-bg);
+      color: var(--status-correct-text);
+      border: 1px solid #bbf7d0;
+    }
+
+    .tab-badge.pending {
+      background: var(--status-pending-bg);
+      color: var(--status-pending-text);
+      border: 1px solid #e2e8f0;
+    }
+
+    .tab-close {
+      font-size: 14px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 50%;
+      width: 18px;
+      height: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .tab-close:hover {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .filter-label {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    select, input[type="text"] {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="text"]:focus {
+      border-color: var(--accent-blue);
+      background: #ffffff;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 200px;
+    }
+
+    /* Content Layout */
+    .content-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 24px;
+    }
+
+    @media (max-width: 1024px) {
+      .content-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Questions List */
+    .questions-list {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .question-card {
+      background: #ffffff;
+      border: 2px solid var(--border-color);
+      border-radius: 16px;
+      padding: 22px;
+      transition: all 0.2s ease;
+      position: relative;
+      box-shadow: var(--shadow-md);
+    }
+
+    .question-card.review-correct {
+      border-color: #22c55e;
+      background: #f0fdf4;
+    }
+
+    .question-card.review-incorrect {
+      border-color: #ef4444;
+      background: #fef2f2;
+    }
+
+    .question-card.review-unreviewed {
+      border-color: var(--border-color);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+      gap: 12px;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-id {
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+    }
+
+    .badge-subcat {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #e9d5ff;
+    }
+
+    .badge-easy { background: #d1fae5; color: #065f46; }
+    .badge-medium { background: #fef3c7; color: #92400e; }
+    .badge-hard { background: #fee2e2; color: #991b1b; }
+
+    .review-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 20px;
+    }
+
+    .review-status-pill.correct {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+
+    .review-status-pill.incorrect {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .review-status-pill.unreviewed {
+      background: #f1f5f9;
+      color: #475569;
+      border: 1px solid #cbd5e1;
+    }
+
+    .passage-box {
+      background: #eff6ff;
+      border-left: 4px solid var(--accent-blue);
+      padding: 12px 16px;
+      border-radius: 0 8px 8px 0;
+      margin-bottom: 14px;
+      font-size: 14px;
+      color: #1e3a8a;
+    }
+
+    .question-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: #0f172a;
+      margin-bottom: 16px;
+      line-height: 1.5;
+    }
+
+    .choices-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .choices-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .choice-item {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .choice-key {
+      font-weight: 700;
+      width: 26px;
+      height: 26px;
+      background: #e2e8f0;
+      color: #334155;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+
+    .choice-item.is-answer {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #14532d;
+      font-weight: 600;
+    }
+
+    .choice-item.is-answer .choice-key {
+      background: #22c55e;
+      color: #ffffff;
+    }
+
+    .rationale-toggle {
+      background: none;
+      border: none;
+      color: var(--accent-blue);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0;
+      margin-bottom: 14px;
+      font-family: inherit;
+    }
+
+    .rationale-toggle:hover {
+      text-decoration: underline;
+    }
+
+    .rationale-content {
+      margin-bottom: 14px;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: #475569;
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Manual Action Bar */
+    .action-bar {
+      border-top: 1px solid #e2e8f0;
+      padding-top: 14px;
+      margin-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-check {
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .btn-check-correct {
+      background: #f0fdf4;
+      color: #15803d;
+      border-color: #86efac;
+    }
+
+    .btn-check-correct:hover, .btn-check-correct.active {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #16a34a;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+    }
+
+    .btn-check-incorrect {
+      background: #fef2f2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+
+    .btn-check-incorrect:hover, .btn-check-incorrect.active {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+      box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+    }
+
+    .btn-check-reset {
+      background: #f1f5f9;
+      color: #475569;
+      border-color: #cbd5e1;
+    }
+
+    .btn-check-reset:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .note-input {
+      width: 100%;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--text-main);
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .note-input:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+    }
+
+    /* Summary Sidebar */
+    .summary-sidebar {
+      position: sticky;
+      top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .summary-card {
+      background: #ffffff;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .summary-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-bar-container {
+      margin-bottom: 20px;
+    }
+
+    .stat-bar-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .progress-bar-bg {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(to right, #0284c7, #16a34a);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    .stat-box.correct .stat-value { color: var(--status-correct-text); }
+    .stat-box.incorrect .stat-value { color: var(--status-incorrect-text); }
+    .stat-box.pending .stat-value { color: var(--text-muted); }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .quick-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .quick-filter-btn {
+      background: #f8fafc;
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .quick-filter-btn:hover {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+
+    .export-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 16px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 12px;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <!-- Header -->
+    <header>
+      <div class="brand">
+        <div class="brand-icon">✏️</div>
+        <div>
+          <h1 class="brand-title">Exam Human Review Tool</h1>
+          <p class="brand-subtitle">เครื่องมือตรวจทานข้อสอบด้วยตนเอง (Manual Quality Check)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn btn-secondary" id="btnReloadProject" title="โหลดไฟล์ทั้งหมดในโปรเจกต์">
+          <span>🔄</span>
+          <span>โหลดไฟล์โปรเจกต์</span>
+        </button>
+
+        <div class="upload-btn-wrapper">
+          <button class="btn btn-primary">
+            <span>📁</span>
+            <span>เพิ่มไฟล์ข้อสอบ (.jsonl)</span>
+          </button>
+          <input type="file" id="fileInput" multiple accept=".jsonl,.json">
+        </div>
+      </div>
+    </header>
+
+    <!-- Dropzone -->
+    <div class="dropzone" id="dropzone">
+      <div class="dropzone-icon">📥</div>
+      <div class="dropzone-title">ลากไฟล์ข้อสอบมาวางที่นี่ หรือกดปุ่มเพื่อเลือกไฟล์</div>
+      <div class="dropzone-hint">รองรับไฟล์ประเภท .jsonl (JSON Lines) และ .json (JSON Array)</div>
+    </div>
+
+    <!-- Tabs Container -->
+    <div class="tabs-container" id="tabsContainer" style="display: none;"></div>
+
+    <!-- Main Section -->
+    <div id="mainSection" style="display: none;">
+      <!-- Filter Bar -->
+      <div class="filter-bar">
+        <div class="filter-group">
+          <span class="filter-label">สถานะการตรวจทาน:</span>
+          <select id="reviewFilter">
+            <option value="all">ทั้งหมด</option>
+            <option value="unreviewed">⏳ ยังไม่ได้ตรวจ</option>
+            <option value="correct">✅ ติ๊กถูกต้อง</option>
+            <option value="incorrect">❌ ติ๊กไม่ถูกต้อง</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">หมวดหมู่ย่อย:</span>
+          <select id="subcatFilter">
+            <option value="all">ทุกหมวดหมู่</option>
+          </select>
+        </div>
+
+        <div class="filter-group">
+          <span class="filter-label">ระดับยาก:</span>
+          <select id="diffFilter">
+            <option value="all">ทุกระดับ</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+
+        <input type="text" id="searchInput" class="search-input" placeholder="🔍 ค้นหาด้วย ID, คำถาม หรือหมายเหตุ...">
+      </div>
+
+      <!-- Layout Grid -->
+      <div class="content-layout">
+        <!-- Questions Column -->
+        <div class="questions-list" id="questionsList"></div>
+
+        <!-- Sticky Sidebar -->
+        <div class="summary-sidebar">
+          <div class="summary-card">
+            <div class="summary-title">
+              <span>สรุปความคืบหน้าการตรวจ</span>
+              <span id="activeFileName" style="font-size: 12px; font-weight: normal; color: var(--text-muted);">-</span>
+            </div>
+
+            <div class="stat-bar-container">
+              <div class="stat-bar-labels">
+                <span>ความคืบหน้าตรวจแล้ว</span>
+                <span id="reviewPercentText">0%</span>
+              </div>
+              <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+              </div>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-box correct">
+                <div class="stat-value" id="statCorrectCount">0</div>
+                <div class="stat-label">✅ ถูกต้อง</div>
+              </div>
+              <div class="stat-box incorrect">
+                <div class="stat-value" id="statIncorrectCount">0</div>
+                <div class="stat-label">❌ ไม่ถูกต้อง</div>
+              </div>
+              <div class="stat-box pending">
+                <div class="stat-value" id="statPendingCount">0</div>
+                <div class="stat-label">⏳ รอตรวจ</div>
+              </div>
+            </div>
+
+            <div class="quick-filters">
+              <button class="quick-filter-btn" onclick="setFilter('unreviewed')">
+                <span>⏳ ดูเฉพาะข้อที่รอตรวจ</span>
+                <span id="quickPendingBadge">0</span>
+              </button>
+              <button class="quick-filter-btn" onclick="setFilter('incorrect')">
+                <span>❌ ดูเฉพาะข้อที่ไม่ถูกต้อง</span>
+                <span id="quickIncorrectBadge">0</span>
+              </button>
+            </div>
+
+            <div class="export-actions">
+              <button class="btn btn-primary" id="btnExportJSONL" style="width: 100%;">
+                <span>💾</span>
+                <span>ส่งออกไฟล์ JSONL (พร้อมผลตรวจ)</span>
+              </button>
+              <button class="btn btn-secondary" id="btnExportCSV" style="width: 100%;">
+                <span>📊</span>
+                <span>ส่งออกผลตรวจทานทั้งหมด (CSV)</span>
+              </button>
+              <button class="btn btn-danger-outline" id="btnResetAll" style="width: 100%; margin-top: 4px;">
+                <span>🗑️</span>
+                <span>รีเซ็ตผลตรวจไฟล์นี้</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Workspace Files
+    const PROJECT_FILES = [
+      'th_inst.jsonl',
+      'th_know.jsonl',
+      'th_lang.jsonl',
+      'th_long.jsonl',
+      'th_pros.jsonl',
+      'th_reas.jsonl'
+    ];
+
+    // State
+    const state = {
+      files: [], // Array of { name, questions: [] }
+      activeFileIndex: -1
+    };
+
+    // DOM Elements
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const tabsContainer = document.getElementById('tabsContainer');
+    const mainSection = document.getElementById('mainSection');
+    const questionsList = document.getElementById('questionsList');
+    const btnReloadProject = document.getElementById('btnReloadProject');
+
+    // Filters
+    const reviewFilter = document.getElementById('reviewFilter');
+    const subcatFilter = document.getElementById('subcatFilter');
+    const diffFilter = document.getElementById('diffFilter');
+    const searchInput = document.getElementById('searchInput');
+
+    // Summary Sidebar
+    const activeFileName = document.getElementById('activeFileName');
+    const reviewPercentText = document.getElementById('reviewPercentText');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const statCorrectCount = document.getElementById('statCorrectCount');
+    const statIncorrectCount = document.getElementById('statIncorrectCount');
+    const statPendingCount = document.getElementById('statPendingCount');
+    const quickPendingBadge = document.getElementById('quickPendingBadge');
+    const quickIncorrectBadge = document.getElementById('quickIncorrectBadge');
+
+    const btnExportJSONL = document.getElementById('btnExportJSONL');
+    const btnExportCSV = document.getElementById('btnExportCSV');
+    const btnResetAll = document.getElementById('btnResetAll');
+
+    // Storage Key Helpers
+    function getStorageKey(filename, item, index) {
+      const id = item.id || `index_${index}`;
+      return `exam_review_${filename}_${id}`;
+    }
+
+    function loadReviewState(filename, item, index) {
+      const key = getStorageKey(filename, item, index);
+      try {
+        const saved = localStorage.getItem(key);
+        if (saved) return JSON.parse(saved);
+      } catch(e){}
+      return {
+        status: item.review_status || 'unreviewed', // 'correct', 'incorrect', 'unreviewed'
+        note: item.review_note || ''
+      };
+    }
+
+    function saveReviewState(filename, item, index, reviewData) {
+      const key = getStorageKey(filename, item, index);
+      try {
+        localStorage.setItem(key, JSON.stringify(reviewData));
+      } catch(e){}
+    }
+
+    // Init
+    function init() {
+      fileInput.addEventListener('change', handleFileSelect);
+      dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', handleFileDrop);
+
+      reviewFilter.addEventListener('change', renderQuestions);
+      subcatFilter.addEventListener('change', renderQuestions);
+      diffFilter.addEventListener('change', renderQuestions);
+      searchInput.addEventListener('input', renderQuestions);
+
+      btnReloadProject.addEventListener('click', autoLoadProjectFiles);
+      btnExportJSONL.addEventListener('click', exportJSONL);
+      btnExportCSV.addEventListener('click', exportCSV);
+      btnResetAll.addEventListener('click', resetCurrentFileReviews);
+
+      if (window.location.protocol.startsWith('http')) {
+        autoLoadProjectFiles();
+      }
+    }
+
+    async function autoLoadProjectFiles() {
+      state.files = [];
+      state.activeFileIndex = -1;
+      
+      for (const fileName of PROJECT_FILES) {
+        try {
+          const res = await fetch(`./${fileName}`);
+          if (res.ok) {
+            const text = await res.text();
+            processFileContent(fileName, text);
+          }
+        } catch (err) {
+          console.log(`Auto-fetch note: Cannot fetch ${fileName} via HTTP.`);
+        }
+      }
+    }
+
+    function handleFileSelect(e) {
+      const files = Array.from(e.target.files);
+      readFiles(files);
+    }
+
+    function handleFileDrop(e) {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const files = Array.from(e.dataTransfer.files);
+      readFiles(files);
+    }
+
+    function readFiles(files) {
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          processFileContent(file.name, e.target.result);
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    function processFileContent(filename, content) {
+      const existingIdx = state.files.findIndex(f => f.name === filename);
+      if (existingIdx !== -1) {
+        state.files.splice(existingIdx, 1);
+      }
+
+      let rawItems = [];
+      const trimmed = content.trim();
+      if (trimmed.startsWith('[')) {
+        try {
+          rawItems = JSON.parse(trimmed);
+        } catch (e) {
+          alert(`เกิดข้อผิดพลาดในการแปลงไฟล์ JSON: ${filename}`);
+          return;
+        }
+      } else {
+        const lines = trimmed.split('\n');
+        lines.forEach((line, idx) => {
+          if (line.trim()) {
+            try {
+              rawItems.push(JSON.parse(line));
+            } catch (e) {
+              console.warn(`Line ${idx+1} in ${filename} is invalid JSON`);
+            }
+          }
+        });
+      }
+
+      const questions = rawItems.map((item, idx) => {
+        const saved = loadReviewState(filename, item, idx);
+        return {
+          ...item,
+          review_status: saved.status,
+          review_note: saved.note
+        };
+      });
+
+      const fileObj = {
+        name: filename,
+        questions: questions
+      };
+
+      state.files.push(fileObj);
+      if (state.activeFileIndex === -1) {
+        state.activeFileIndex = 0;
+      }
+
+      updateUI();
+    }
+
+    function updateUI() {
+      if (state.files.length === 0) {
+        dropzone.style.display = 'block';
+        tabsContainer.style.display = 'none';
+        mainSection.style.display = 'none';
+        return;
+      }
+
+      dropzone.style.display = 'none';
+      tabsContainer.style.display = 'flex';
+      mainSection.style.display = 'block';
+
+      renderTabs();
+      updateSubcatDropdown();
+      renderQuestions();
+      renderSummarySidebar();
+    }
+
+    function renderTabs() {
+      tabsContainer.innerHTML = '';
+      state.files.forEach((file, index) => {
+        const tab = document.createElement('div');
+        tab.className = `tab ${index === state.activeFileIndex ? 'active' : ''}`;
+        
+        let reviewedCount = 0;
+        file.questions.forEach(q => {
+          if (q.review_status && q.review_status !== 'unreviewed') reviewedCount++;
+        });
+
+        const isDone = reviewedCount === file.questions.length && file.questions.length > 0;
+        const badgeClass = isDone ? 'done' : 'pending';
+        const badgeText = `${reviewedCount}/${file.questions.length}`;
+
+        tab.innerHTML = `
+          <span>📄 ${file.name}</span>
+          <span class="tab-badge ${badgeClass}">${badgeText}</span>
+          <span class="tab-close" data-index="${index}">✕</span>
+        `;
+
+        tab.addEventListener('click', (e) => {
+          if (e.target.classList.contains('tab-close')) {
+            e.stopPropagation();
+            closeTab(index);
+          } else {
+            state.activeFileIndex = index;
+            updateUI();
+          }
+        });
+
+        tabsContainer.appendChild(tab);
+      });
+    }
+
+    function closeTab(index) {
+      state.files.splice(index, 1);
+      if (state.activeFileIndex >= state.files.length) {
+        state.activeFileIndex = state.files.length - 1;
+      }
+      updateUI();
+    }
+
+    function updateSubcatDropdown() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      const currentSelected = subcatFilter.value;
+      const subcats = new Set();
+      activeFile.questions.forEach(q => {
+        if (q.subcategory) subcats.add(q.subcategory);
+      });
+
+      subcatFilter.innerHTML = '<option value="all">ทุกหมวดหมู่</option>';
+      subcats.forEach(sub => {
+        const opt = document.createElement('option');
+        opt.value = sub;
+        opt.textContent = sub;
+        subcatFilter.appendChild(opt);
+      });
+
+      if (subcats.has(currentSelected)) {
+        subcatFilter.value = currentSelected;
+      }
+    }
+
+    function setFilter(statusVal) {
+      reviewFilter.value = statusVal;
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      const rFilter = reviewFilter.value;
+      const subFilter = subcatFilter.value;
+      const dFilter = diffFilter.value;
+      const search = searchInput.value.toLowerCase().trim();
+
+      const filtered = activeFile.questions.filter(q => {
+        // Review Filter
+        if (rFilter === 'correct' && q.review_status !== 'correct') return false;
+        if (rFilter === 'incorrect' && q.review_status !== 'incorrect') return false;
+        if (rFilter === 'unreviewed' && q.review_status !== 'unreviewed' && q.review_status) return false;
+
+        // Subcategory Filter
+        if (subFilter !== 'all' && q.subcategory !== subFilter) return false;
+
+        // Difficulty Filter
+        if (dFilter !== 'all' && (q.difficulty || '').toLowerCase() !== dFilter) return false;
+
+        // Search text
+        if (search) {
+          const matchId = (q.id || '').toLowerCase().includes(search);
+          const matchQ = (q.question || '').toLowerCase().includes(search);
+          const matchRat = (q.rationale || '').toLowerCase().includes(search);
+          const matchNote = (q.review_note || '').toLowerCase().includes(search);
+          if (!matchId && !matchQ && !matchRat && !matchNote) return false;
+        }
+
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        questionsList.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state-icon">🔎</div>
+            <h3>ไม่พบข้อสอบที่ตรงกับเงื่อนไขการค้นหา/กรอง</h3>
+          </div>
+        `;
+        return;
+      }
+
+      questionsList.innerHTML = filtered.map((q, idx) => {
+        const origIdx = activeFile.questions.indexOf(q);
+        return renderQuestionCard(q, origIdx);
+      }).join('');
+
+      attachCardEventListeners();
+    }
+
+    function renderQuestionCard(q, origIdx) {
+      const status = q.review_status || 'unreviewed';
+      let cardClass = 'review-unreviewed';
+      let pillClass = 'unreviewed';
+      let pillText = '⏳ ยังไม่ได้ตรวจ';
+
+      if (status === 'correct') {
+        cardClass = 'review-correct';
+        pillClass = 'correct';
+        pillText = '✅ ตรวจแล้ว: ถูกต้อง';
+      } else if (status === 'incorrect') {
+        cardClass = 'review-incorrect';
+        pillClass = 'incorrect';
+        pillText = '❌ ตรวจแล้ว: ไม่ถูกต้อง';
+      }
+
+      const diffClass = `badge-${(q.difficulty || 'easy').toLowerCase()}`;
+
+      // Choices
+      let choicesHtml = '';
+      if (q.choices && typeof q.choices === 'object') {
+        choicesHtml = Object.entries(q.choices).map(([key, val]) => {
+          const isAns = (String(q.answer).trim() === String(key).trim()) || (String(q.answer).trim() === String(val).trim());
+          const ansClass = isAns ? 'is-answer' : '';
+          return `
+            <div class="choice-item ${ansClass}">
+              <div class="choice-key">${key}</div>
+              <div>${val}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        choicesHtml = `<div style="color: var(--status-incorrect-text);">ไม่มีรายการตัวเลือก</div>`;
+      }
+
+      return `
+        <div class="question-card ${cardClass}" data-index="${origIdx}">
+          <div class="card-header">
+            <div class="card-meta">
+              <span class="badge badge-id">${q.id || 'N/A'}</span>
+              ${q.subcategory ? `<span class="badge badge-subcat">${q.subcategory}</span>` : ''}
+              ${q.difficulty ? `<span class="badge ${diffClass}">${q.difficulty}</span>` : ''}
+            </div>
+            <div class="review-status-pill ${pillClass}">${pillText}</div>
+          </div>
+
+          ${q.passage ? `<div class="passage-box"><strong>📖 บทความประกอบ:</strong><br>${q.passage}</div>` : ''}
+
+          <div class="question-text">${q.question || '<em style="color: var(--text-muted);">(ไม่มีเนื้อหาคำถาม)</em>'}</div>
+
+          <div class="choices-grid">
+            ${choicesHtml}
+          </div>
+
+          ${q.rationale ? `
+            <div>
+              <button class="rationale-toggle" data-target="rationale-${origIdx}">▶ แสดงคำอธิบายเฉลย (Rationale)</button>
+              <div class="rationale-content" id="rationale-${origIdx}" style="display: none;">
+                <strong>💡 เหตุผลเฉลย:</strong> ${q.rationale}
+              </div>
+            </div>
+          ` : ''}
+
+          <!-- Manual Action Bar -->
+          <div class="action-bar">
+            <div class="action-buttons">
+              <button class="btn-check btn-check-correct ${status === 'correct' ? 'active' : ''}" data-action="correct" data-index="${origIdx}">
+                ✅ ติ๊กถูกต้อง (Correct)
+              </button>
+              <button class="btn-check btn-check-incorrect ${status === 'incorrect' ? 'active' : ''}" data-action="incorrect" data-index="${origIdx}">
+                ❌ ติ๊กไม่ถูกต้อง (Incorrect)
+              </button>
+              <button class="btn-check btn-check-reset" data-action="unreviewed" data-index="${origIdx}" title="ล้างสถานะกลับเป็นยังไม่ตรวจ">
+                ⚪ ล้างสถานะ
+              </button>
+            </div>
+            <input type="text" class="note-input" data-index="${origIdx}" value="${(q.review_note || '').replace(/"/g, '&quot;')}" placeholder="✍️ ระบุบันทึก/ข้อผิดพลาดเพิ่มเติม (ถ้ามี)... เช่น เฉลยผิด, พิมพ์ผิด">
+          </div>
+        </div>
+      `;
+    }
+
+    function attachCardEventListeners() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      document.querySelectorAll('.rationale-toggle').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const targetId = e.currentTarget.getAttribute('data-target');
+          const el = document.getElementById(targetId);
+          if (el.style.display === 'none') {
+            el.style.display = 'block';
+            e.currentTarget.textContent = '▲ ซ่อนคำอธิบายเฉลย (Rationale)';
+          } else {
+            el.style.display = 'none';
+            e.currentTarget.textContent = '▶ แสดงคำอธิบายเฉลย (Rationale)';
+          }
+        });
+      });
+
+      document.querySelectorAll('.btn-check').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+          const action = e.currentTarget.getAttribute('data-action');
+          const item = activeFile.questions[idx];
+
+          item.review_status = action;
+          saveReviewState(activeFile.name, item, idx, {
+            status: item.review_status,
+            note: item.review_note || ''
+          });
+
+          renderTabs();
+          renderQuestions();
+          renderSummarySidebar();
+        });
+      });
+
+      document.querySelectorAll('.note-input').forEach(input => {
+        input.addEventListener('change', (e) => {
+          const idx = parseInt(e.currentTarget.getAttribute('data-index'));
+          const item = activeFile.questions[idx];
+          item.review_note = e.currentTarget.value.trim();
+
+          saveReviewState(activeFile.name, item, idx, {
+            status: item.review_status || 'unreviewed',
+            note: item.review_note
+          });
+        });
+      });
+    }
+
+    function renderSummarySidebar() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      activeFileName.textContent = activeFile.name;
+
+      let correctCount = 0;
+      let incorrectCount = 0;
+      let pendingCount = 0;
+
+      activeFile.questions.forEach(q => {
+        if (q.review_status === 'correct') correctCount++;
+        else if (q.review_status === 'incorrect') incorrectCount++;
+        else pendingCount++;
+      });
+
+      const total = activeFile.questions.length;
+      const reviewedCount = correctCount + incorrectCount;
+      const percent = total > 0 ? Math.round((reviewedCount / total) * 100) : 0;
+
+      reviewPercentText.textContent = `${percent}% (${reviewedCount}/${total})`;
+      progressBarFill.style.width = `${percent}%`;
+
+      statCorrectCount.textContent = correctCount;
+      statIncorrectCount.textContent = incorrectCount;
+      statPendingCount.textContent = pendingCount;
+
+      quickPendingBadge.textContent = pendingCount;
+      quickIncorrectBadge.textContent = incorrectCount;
+    }
+
+    function resetCurrentFileReviews() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      if (!confirm(`คุณต้องการล้างผลการตรวจทานทั้งหมดของไฟล์ ${activeFile.name} หรือไม่?`)) return;
+
+      activeFile.questions.forEach((q, idx) => {
+        q.review_status = 'unreviewed';
+        q.review_note = '';
+        const key = getStorageKey(activeFile.name, q, idx);
+        localStorage.removeItem(key);
+      });
+
+      updateUI();
+    }
+
+    function exportJSONL() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      const lines = activeFile.questions.map(q => JSON.stringify(q));
+      const jsonlStr = lines.join('\n');
+
+      const blob = new Blob([jsonlStr], { type: 'application/x-jsonlines;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `reviewed_${activeFile.name}`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    function exportCSV() {
+      const activeFile = state.files[state.activeFileIndex];
+      if (!activeFile) return;
+
+      if (activeFile.questions.length === 0) {
+        alert('ไม่มีข้อมูลข้อสอบในไฟล์นี้');
+        return;
+      }
+
+      let csvContent = "\uFEFF"; // UTF-8 BOM for Thai Excel support
+      csvContent += "ID,Subcategory,Difficulty,ReviewStatus,ReviewNote,Question,Answer\n";
+
+      activeFile.questions.forEach(q => {
+        const id = `"${(q.id || '').replace(/"/g, '""')}"`;
+        const sub = `"${(q.subcategory || '').replace(/"/g, '""')}"`;
+        const diff = `"${(q.difficulty || '').replace(/"/g, '""')}"`;
+        
+        let statusText = 'ยังไม่ได้ตรวจ (Unreviewed)';
+        if (q.review_status === 'correct') statusText = 'ถูกต้อง (Correct)';
+        else if (q.review_status === 'incorrect') statusText = 'ไม่ถูกต้อง (Incorrect)';
+        const status = `"${statusText}"`;
+
+        const note = `"${(q.review_note || '').replace(/"/g, '""')}"`;
+        const qText = `"${(q.question || '').replace(/"/g, '""')}"`;
+        const ans = `"${(q.answer !== undefined ? q.answer : '').replace(/"/g, '""')}"`;
+
+        csvContent += `${id},${sub},${diff},${status},${note},${qText},${ans}\n`;
+      });
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `review_results_${activeFile.name}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Start App
+    init();
+  </script>
+</body>
+</html>
